@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratório Web3 - USDT</title>
+</head>
+<body>
+    <div>
+        <h1>Meu primeiro dApp</h1>
+        <button id="btnConectar">Conectar Carteira</button>
+        <button id="btnPagar" disabled>Pagar 10 USDT</button> 
+        <p id="statusTexto">Status: Desconectado</p>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js" type="application/javascript"></script>
+
+<script>
+    const btnConectar = document.getElementById('btnConectar');
+    const btnPagar = document.getElementById('btnPagar');
+    const statusTexto = document.getElementById('statusTexto');
+
+    let usuarioLogado;
+    
+    // O endereço do USDT de teste na Sepolia
+    const enderecoUSDT = "0xaA8E23Fb1079EA71e0a56F48a2aA51851D8433D0"; 
+    
+    // Agora a ABI ("linguagem") tem duas funções: Transferir e Fabricar (Mint)
+    const abiCompleta = [
+        "function transfer(address to, uint amount) returns (bool)",
+        "function mint(uint256 amount) public" // Esta é a função mágica!
+    ];
+
+    // --- FUNÇÃO 1: CONECTAR A CARTEIRA ---
+    btnConectar.addEventListener('click', async () => {
+        if (typeof window.ethereum !== 'undefined') {
+            try {
+                statusTexto.innerText = "Pedindo permissão...";
+                const contas = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                usuarioLogado = contas[0];
+                statusTexto.innerText = `Conectado com sucesso: ${usuarioLogado}`;
+                
+                btnPagar.disabled = false;
+                btnMint.disabled = false; // Habilita o novo botão
+                btnConectar.innerText = "Carteira Conectada";
+            } catch (erro) {
+                statusTexto.innerText = "Conexão recusada.";
+            }
+        }
+    });
+
+    // --- FUNÇÃO 2: PAGAR COM ETH NATIVO ---
+btnPagar.addEventListener('click', async () => {
+    try {
+        statusTexto.innerText = "Preparando pagamento de 0.01 ETH... Olhe a MetaMask!";
+        
+        const provedor = new ethers.providers.Web3Provider(window.ethereum);
+        const assinante = provedor.getSigner();
+
+        // Enviando para você mesmo (ou coloque outra carteira aqui depois)
+        const carteiraDestino = "0x3391b36b63b5e3b1557450481f682e0a7db6f919"; 
+        
+        // Vamos enviar 0.01 ETH. O parseEther já converte para as 18 casas decimais corretas.
+        const valorParaEnviar = ethers.utils.parseEther("0.01"); 
+
+        // Envio direto! Sem precisar de contrato.
+        const transacao = await assinante.sendTransaction({
+            to: carteiraDestino,
+            value: valorParaEnviar
+        });
+        
+        statusTexto.innerText = "Enviando para a blockchain... Hash: " + transacao.hash;
+
+        // Aguarda a rede validar
+        await transacao.wait();
+        
+        statusTexto.innerText = "Sucesso! Transação de 0.01 ETH concluída!";
+
+    } catch (erro) {
+        console.error(erro);
+        statusTexto.innerText = "Erro no pagamento: " + erro.message;
+    }
+});
+
+   
+</script>
+</body>
+</html>
